@@ -276,9 +276,7 @@
                 }
                 triggerLoginWarp();
                 showAlert(`Access granted — Welcome, ${data.user?.name || 'Coder'}!`, 'success');
-                setTimeout(() => {
-                    window.location.href = safeNext;
-                }, 850);
+                setTimeout(goToNextPage, 320);
             } catch {
                 showAlert('Cannot reach backend server for Google Sign-In.', 'error');
             }
@@ -363,12 +361,17 @@
             });
         });
 
-        // Skip login if already signed in
-        fetch('/api/auth/me', { credentials: 'same-origin' })
+        function goToNextPage() {
+            const target = safeNext.startsWith('/') ? safeNext : `/${safeNext}`;
+            window.location.replace(target);
+        }
+
+        // Skip login if already signed in (cache: 'no-store' prevents stale 401 on mobile)
+        fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
                 if (data?.user) {
-                    window.location.replace(data.user.role === 'admin' && safeNext === 'admin.html' ? 'admin.html' : safeNext);
+                    goToNextPage();
                 }
             })
             .catch(() => {});
@@ -452,9 +455,7 @@
                 // Trigger 3D hyperdrive warp speed on successful login!
                 triggerLoginWarp();
                 showAlert(`Access granted — Welcome, ${data.user?.name || 'Coder'}!`, 'success');
-                setTimeout(() => {
-                    window.location.href = safeNext;
-                }, 850);
+                setTimeout(goToNextPage, 320);
             } catch {
                 showAlert('Cannot reach backend server. Make sure "npm run server" is running.', 'error');
                 submitBtn.disabled = false;

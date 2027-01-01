@@ -13,6 +13,12 @@ const ALLOWED_PAGES = new Set([
     'runcode.html',
     'contact.html',
     'admin.html',
+    'index',
+    'projects',
+    'material',
+    'runcode',
+    'contact',
+    'admin',
 ]);
 const rateBuckets = new Map();
 
@@ -69,6 +75,8 @@ function securityHeaders(extra = {}) {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'SAMEORIGIN',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        Pragma: 'no-cache',
         ...extra,
     };
 }

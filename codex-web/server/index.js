@@ -31,6 +31,12 @@ const ALLOWED_PAGES = new Set([
     'runcode.html',
     'contact.html',
     'admin.html',
+    'index',
+    'projects',
+    'material',
+    'runcode',
+    'contact',
+    'admin',
 ]);
 
 if (IS_PROD && !process.env.JWT_SECRET) {
@@ -46,11 +52,15 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '64kb' }));
 app.use(cookieParser());
 
-// Basic security headers
+// Basic security headers + prevent mobile browsers caching auth API responses
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (req.path.startsWith('/api/')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        res.setHeader('Pragma', 'no-cache');
+    }
     next();
 });
 
