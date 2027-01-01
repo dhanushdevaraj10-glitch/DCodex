@@ -296,10 +296,10 @@ function initMobileMenu() {
         }
     });
 
-    // Close menu when clicking any navigation link
+    // Close menu shortly AFTER click so mobile browsers never cancel the <a> navigation
     navLinks.querySelectorAll('a').forEach(link => {
         link.addEventListener('click', () => {
-            setMobileMenuOpen(false);
+            setTimeout(() => setMobileMenuOpen(false), 120);
         });
     });
 }

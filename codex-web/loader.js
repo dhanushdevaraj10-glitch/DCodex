@@ -103,7 +103,8 @@ export function initPageLoader({ waitForAuth = false } = {}) {
         }
     });
 
-    // Show sleek loader immediately when clicking internal navigation links
+    // Show sleek loader smoothly when clicking internal navigation links (never block navigation!)
+    let navLoaderTimer = null;
     document.addEventListener('click', (e) => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const link = e.target.closest('a[href]');
@@ -112,6 +113,7 @@ export function initPageLoader({ waitForAuth = false } = {}) {
         if (
             !href ||
             href.startsWith('#') ||
+            href.includes('#') ||
             href.startsWith('javascript:') ||
             href.startsWith('mailto:') ||
             href.startsWith('tel:') ||
@@ -126,11 +128,15 @@ export function initPageLoader({ waitForAuth = false } = {}) {
         const targetNorm = norm(href);
         const currentNorm = norm(window.location.pathname);
         if (!targetNorm) return;
-        if (targetNorm === currentNorm && !href.includes('?')) {
+        // Same page without query/hash changes: avoid pointless reload flash (still allow clearing #hash like /material#m1 -> /material!)
+        if (targetNorm === currentNorm && !href.includes('?') && !window.location.hash) {
             e.preventDefault();
             hidePageLoader();
             return;
         }
-        showPageLoader('LOADING');
+        clearTimeout(navLoaderTimer);
+        navLoaderTimer = setTimeout(() => showPageLoader('LOADING'), 40);
+        // Safety auto-hide if navigation gets canceled by the browser
+        setTimeout(() => hidePageLoader(), 3000);
     });
 }
