@@ -323,8 +323,13 @@
                 u.lastSeenAt || u.lastLoginAt || '',
                 u.createdAt || '',
             ]);
+            const csvCell = (v) => {
+                const s = String(v ?? '');
+                const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+                return `"${safe.replace(/"/g, '""')}"`;
+            };
             const csv = [headers, ...rows]
-                .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+                .map((r) => r.map(csvCell).join(','))
                 .join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const a = document.createElement('a');

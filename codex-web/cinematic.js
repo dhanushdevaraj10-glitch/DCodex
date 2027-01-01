@@ -93,6 +93,8 @@ function injectAmbientBackground() {
 
 function initParticlesCanvas() {
     if (document.getElementById('dcodex-particles-canvas')) return;
+    // Contact page hides this canvas in CSS — skip CPU/GPU loop completely
+    if (document.body.classList.contains('has-contact-video')) return;
 
     const canvas = document.createElement('canvas');
     canvas.id = 'dcodex-particles-canvas';
@@ -215,19 +217,15 @@ function initParticlesCanvas() {
             }
 
             const pulse = 0.65 + Math.sin(p.twinkle) * 0.35;
-            ctx.save();
             ctx.globalAlpha = p.alpha * pulse * globalAlpha;
             ctx.fillStyle = p.color;
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = p.color;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
         }
+        ctx.globalAlpha = 1;
 
         // Draw floating coding symbols
-        ctx.font = '600 13px "Fira Code", monospace';
         for (const s of symbols) {
             if (!reduced) {
                 s.drift += 0.008;
@@ -241,15 +239,12 @@ function initParticlesCanvas() {
                 if (s.x > width + 30) s.x = -30;
             }
 
-            ctx.save();
             ctx.globalAlpha = s.alpha * globalAlpha;
             ctx.font = `600 ${s.size}px "Fira Code", monospace`;
             ctx.fillStyle = s.color;
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = s.color;
             ctx.fillText(s.text, s.x, s.y);
-            ctx.restore();
         }
+        ctx.globalAlpha = 1;
 
         if (!reduced) {
             rafId = requestAnimationFrame(draw);

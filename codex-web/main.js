@@ -25,11 +25,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     initCinematicExperience();
 
     if (hasEditor) {
-        // 1. Initialize Monaco Editor
+        // 1. Initialize Monaco Editor (bounded wait so it never loops forever if CDN is blocked)
+        let monacoTries = 0;
         const checkMonaco = setInterval(() => {
+            monacoTries++;
             if (window.monaco) {
                 clearInterval(checkMonaco);
                 initEditor();
+            } else if (monacoTries >= 150) {
+                clearInterval(checkMonaco);
             }
         }, 100);
 
@@ -99,16 +103,36 @@ function initEditor() {
     });
 }
 
+function appendConsoleText(el, text, color) {
+    if (!el) return;
+    if (color) {
+        const span = document.createElement('span');
+        span.style.color = color;
+        span.textContent = String(text) + '\n';
+        el.appendChild(span);
+    } else {
+        el.appendChild(document.createTextNode(String(text) + '\n'));
+    }
+}
+
+function escapeText(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 async function initPyodide() {
     const consoleOut = document.getElementById('console-output');
     try {
         pyodideInstance = await loadPyodide({
             stdout: (msg) => {
-                consoleOut.innerHTML += msg + "\n";
+                appendConsoleText(consoleOut, msg);
                 scrollToBottom();
             },
             stderr: (msg) => {
-                consoleOut.innerHTML += `<span style="color: red;">${msg}</span>\n`;
+                appendConsoleText(consoleOut, msg, '#ff6b6b');
                 scrollToBottom();
             }
         });
@@ -133,25 +157,31 @@ def custom_input(prompt=""):
 builtins.input = custom_input
         `);
 
-        consoleOut.innerHTML = "Python environment ready! 🚀\n\n";
+        if (consoleOut) consoleOut.textContent = "Python environment ready! 🚀\n\n";
     } catch (err) {
-        consoleOut.innerHTML = "Error loading Python environment.\n";
+        if (consoleOut) consoleOut.textContent = "Error loading Python environment.\n";
         console.error(err);
     }
 }
 
 function renderProjects() {
     const container = document.getElementById('projects-container');
+    if (!container) return;
     container.innerHTML = "";
 
     for (const [key, project] of Object.entries(projectsData)) {
         const card = document.createElement('div');
         card.className = 'project-card';
-        card.innerHTML = `
-            <h3>${project.title}</h3>
-            <p>${project.desc}</p>
-            <button class="btn btn-primary" onclick="loadProject('${key}')">Run Project</button>
-        `;
+        const h3 = document.createElement('h3');
+        h3.textContent = project.title;
+        const p = document.createElement('p');
+        p.textContent = project.desc;
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-primary';
+        btn.type = 'button';
+        btn.textContent = 'Run Project';
+        btn.addEventListener('click', () => window.loadProject(key));
+        card.append(h3, p, btn);
         container.appendChild(card);
     }
 }
@@ -190,12 +220,12 @@ function setupListeners() {
         }
 
         const code = editor.getValue();
-        consoleOut.innerHTML = ""; // Clear console
+        if (consoleOut) consoleOut.textContent = ""; // Clear console
         
         try {
             await pyodideInstance.runPythonAsync(code);
         } catch (err) {
-            consoleOut.innerHTML += `<span style="color: red;">${err}</span>\n`;
+            appendConsoleText(consoleOut, err, '#ff6b6b');
         }
     });
 
@@ -217,7 +247,7 @@ function setupListeners() {
 
 function scrollToBottom() {
     const box = document.querySelector('.console-box');
-    box.scrollTop = box.scrollHeight;
+    if (box) box.scrollTop = box.scrollHeight;
 }
 
 // Mobile Menu Toggle (single guarded source of truth — prevents double/triple toggle!)

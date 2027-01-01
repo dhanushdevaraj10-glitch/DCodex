@@ -24,9 +24,21 @@ const GITHUB_CLIENT_SECRET = (process.env.GITHUB_CLIENT_SECRET || '').trim();
 const COOKIE_NAME = 'dcodex_token';
 const OAUTH_STATE_COOKIE = 'dcodex_oauth_state';
 const IS_PROD = process.env.NODE_ENV === 'production';
+const ALLOWED_PAGES = new Set([
+    'index.html',
+    'projects.html',
+    'material.html',
+    'runcode.html',
+    'contact.html',
+    'admin.html',
+]);
 
 if (IS_PROD && !process.env.JWT_SECRET) {
-    console.warn('[DCodex] WARNING: JWT_SECRET is not set in production environment!');
+    throw new Error('[DCodex] JWT_SECRET is required in production environment!');
+}
+
+function escapeRegex(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 const app = express();
@@ -112,10 +124,15 @@ function sanitizeUser(user) {
 
 function safeRedirectPath(raw) {
     const val = String(raw || 'index.html').trim();
-    if (!val || val.startsWith('http') || val.startsWith('//') || val.includes('login.html')) {
-        return 'index.html';
+    if (!val || val.includes('\\') || /^https?:/i.test(val) || val.startsWith('//') || /^javascript:/i.test(val)) {
+        return '/index.html';
     }
-    return val.startsWith('/') ? val : `/${val}`;
+    const cleaned = val.replace(/^\/+/, '');
+    const pagePart = cleaned.split(/[?#]/)[0].toLowerCase();
+    if (!ALLOWED_PAGES.has(pagePart)) {
+        return '/index.html';
+    }
+    return `/${cleaned}`;
 }
 
 function setAuthCookie(res, user) {
@@ -556,12 +573,13 @@ app.post('/api/track', requireDb, requireAuth, async (req, res) => {
 
 app.get('/api/admin/overview', requireDb, requireAdmin, async (req, res) => {
     try {
-        const search = String(req.query?.search || '').trim();
-        const userFilter = search
+        const rawSearch = String(req.query?.search || '').trim().slice(0, 80);
+        const safeSearch = rawSearch ? escapeRegex(rawSearch) : '';
+        const userFilter = safeSearch
             ? {
                   $or: [
-                      { name: { $regex: search, $options: 'i' } },
-                      { email: { $regex: search, $options: 'i' } },
+                      { name: { $regex: safeSearch, $options: 'i' } },
+                      { email: { $regex: safeSearch, $options: 'i' } },
                   ],
               }
             : {};

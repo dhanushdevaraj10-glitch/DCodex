@@ -6,6 +6,15 @@ import { User, Activity } from '../../server/models.js';
 
 const COOKIE_NAME = 'dcodex_token';
 const OAUTH_STATE_COOKIE = 'dcodex_oauth_state';
+const ALLOWED_PAGES = new Set([
+    'index.html',
+    'projects.html',
+    'material.html',
+    'runcode.html',
+    'contact.html',
+    'admin.html',
+]);
+const rateBuckets = new Map();
 
 let dbConnectPromise = null;
 let adminSeeded = false;
@@ -22,7 +31,37 @@ function getEnv(key) {
 }
 
 function getJwtSecret() {
-    return getEnv('JWT_SECRET') || 'dev-insecure-secret-change-in-env';
+    const secret = getEnv('JWT_SECRET');
+    if (secret) return secret;
+    const isProd = getEnv('NODE_ENV') === 'production' || getEnv('CONTEXT') === 'production';
+    if (isProd) {
+        throw new Error('JWT_SECRET environment variable is required in production.');
+    }
+    return 'dev-local-only-secret';
+}
+
+function checkRateLimit(key, maxHits, windowMs) {
+    const now = Date.now();
+    // Prune stale buckets occasionally to bound memory
+    if (rateBuckets.size > 500) {
+        for (const [k, entry] of rateBuckets.entries()) {
+            if (now - entry.start > windowMs) rateBuckets.delete(k);
+        }
+    }
+    const existing = rateBuckets.get(key);
+    if (!existing || now - existing.start > windowMs) {
+        rateBuckets.set(key, { count: 1, start: now });
+        return { allowed: true, retryAfter: 0 };
+    }
+    existing.count += 1;
+    if (existing.count > maxHits) {
+        return { allowed: false, retryAfter: Math.ceil((windowMs - (now - existing.start)) / 1000) };
+    }
+    return { allowed: true, retryAfter: 0 };
+}
+
+function escapeRegex(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function securityHeaders(extra = {}) {
@@ -121,10 +160,15 @@ function sanitizeUser(user) {
 
 function safeRedirectPath(raw) {
     const val = String(raw || 'index.html').trim();
-    if (!val || val.startsWith('http') || val.startsWith('//') || val.includes('login.html')) {
+    if (!val || val.includes('\\') || /^https?:/i.test(val) || val.startsWith('//') || /^javascript:/i.test(val)) {
         return '/index.html';
     }
-    return val.startsWith('/') ? val : `/${val}`;
+    const cleaned = val.replace(/^\/+/, '');
+    const pagePart = cleaned.split(/[?#]/)[0].toLowerCase();
+    if (!ALLOWED_PAGES.has(pagePart)) {
+        return '/index.html';
+    }
+    return `/${cleaned}`;
 }
 
 function isValidEmail(email) {
@@ -226,6 +270,15 @@ export default async (req, context) => {
 
     // POST /api/auth/google
     if (pathname === '/api/auth/google' && method === 'POST') {
+        const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'unknown';
+        const rl = checkRateLimit(`google:${clientIp}`, 20, 5 * 60 * 1000);
+        if (!rl.allowed) {
+            return jsonRes(
+                { error: 'Too many sign-in attempts. Please wait a moment and try again.' },
+                429,
+                { 'Retry-After': String(rl.retryAfter) }
+            );
+        }
         if (!(await ensureDb())) {
             return jsonRes({ error: 'Database is not connected yet. Check MONGODB_URI in Netlify env vars.' }, 503);
         }
@@ -446,6 +499,15 @@ export default async (req, context) => {
 
     // POST /api/auth/signup
     if (pathname === '/api/auth/signup' && method === 'POST') {
+        const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'unknown';
+        const rl = checkRateLimit(`signup:${clientIp}`, 10, 10 * 60 * 1000);
+        if (!rl.allowed) {
+            return jsonRes(
+                { error: 'Too many signup attempts. Please wait a few minutes and try again.' },
+                429,
+                { 'Retry-After': String(rl.retryAfter) }
+            );
+        }
         if (!(await ensureDb())) {
             return jsonRes({ error: 'Database is not connected yet. Check MONGODB_URI in Netlify env vars.' }, 503);
         }
@@ -509,6 +571,15 @@ export default async (req, context) => {
 
     // POST /api/auth/login
     if (pathname === '/api/auth/login' && method === 'POST') {
+        const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'unknown';
+        const rl = checkRateLimit(`login:${clientIp}`, 15, 5 * 60 * 1000);
+        if (!rl.allowed) {
+            return jsonRes(
+                { error: 'Too many login attempts. Please wait a few minutes and try again.' },
+                429,
+                { 'Retry-After': String(rl.retryAfter) }
+            );
+        }
         if (!(await ensureDb())) {
             return jsonRes({ error: 'Database is not connected yet. Check MONGODB_URI in Netlify env vars.' }, 503);
         }
@@ -618,12 +689,13 @@ export default async (req, context) => {
             return jsonRes({ error: 'Admin access required.' }, 403);
         }
         try {
-            const search = String(url.searchParams.get('search') || '').trim();
-            const userFilter = search
+            const rawSearch = String(url.searchParams.get('search') || '').trim().slice(0, 80);
+            const safeSearch = rawSearch ? escapeRegex(rawSearch) : '';
+            const userFilter = safeSearch
                 ? {
                       $or: [
-                          { name: { $regex: search, $options: 'i' } },
-                          { email: { $regex: search, $options: 'i' } },
+                          { name: { $regex: safeSearch, $options: 'i' } },
+                          { email: { $regex: safeSearch, $options: 'i' } },
                       ],
                   }
                 : {};
