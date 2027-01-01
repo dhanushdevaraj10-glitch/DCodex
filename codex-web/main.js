@@ -130,7 +130,11 @@ function escapeText(str) {
 async function initPyodide() {
     const consoleOut = document.getElementById('console-output');
     try {
-        pyodideInstance = await loadPyodide({
+        if (typeof window.loadPyodide !== 'function') {
+            throw new Error('Pyodide script failed to initialize.');
+        }
+        pyodideInstance = await window.loadPyodide({
+            indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/',
             stdout: (msg) => {
                 appendConsoleText(consoleOut, msg);
                 scrollToBottom();
@@ -163,7 +167,7 @@ builtins.input = custom_input
 
         if (consoleOut) consoleOut.textContent = "Python environment ready! 🚀\n\n";
     } catch (err) {
-        if (consoleOut) consoleOut.textContent = "Error loading Python environment.\n";
+        if (consoleOut) consoleOut.textContent = `Error loading Python environment: ${err?.message || err}\n`;
         console.error(err);
     }
 }
