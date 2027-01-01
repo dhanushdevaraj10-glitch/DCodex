@@ -29,14 +29,14 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="cinematic.css">
     
-    <!-- Pyodide -->
-    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
-    
-    <!-- Monaco Editor Scripts -->
+    <!-- Monaco Editor Scripts (load before Pyodide so AMD loader does not hijack stackframe) -->
     <script>var require = { paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.41.0/min/vs' } };</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.41.0/min/vs/loader.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.41.0/min/vs/editor/editor.main.nls.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.41.0/min/vs/editor/editor.main.js"></script>
+
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
 </head>
 <body class="auth-protected">
     <div id="dcodex-page-loader" class="dcodex-page-loader" role="status" aria-live="polite" aria-label="Loading DCodex"><div class="dpl-inner"><img src="/img/dcodex-logo.png" alt="DCodex" class="dpl-logo"><div class="dpl-track" aria-hidden="true"><div class="dpl-bar"></div></div><span class="dpl-text">LOADING</span></div></div>

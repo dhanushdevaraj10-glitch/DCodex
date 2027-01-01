@@ -122,8 +122,15 @@ export function initPageLoader({ waitForAuth = false } = {}) {
         ) {
             return;
         }
-        const targetPath = href.split('#')[0].split('?')[0];
-        if (!targetPath || targetPath === window.location.pathname.split('/').pop()) return;
+        const norm = (p) => String(p || '').split('/').pop().split('#')[0].split('?')[0].replace(/\.html$/i, '').toLowerCase() || 'index';
+        const targetNorm = norm(href);
+        const currentNorm = norm(window.location.pathname);
+        if (!targetNorm) return;
+        if (targetNorm === currentNorm && !href.includes('?')) {
+            e.preventDefault();
+            hidePageLoader();
+            return;
+        }
         showPageLoader('LOADING');
     });
 }

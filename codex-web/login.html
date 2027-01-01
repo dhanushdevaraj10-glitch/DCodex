@@ -277,6 +277,11 @@
                     showAlert(data.error || 'Google Sign-In failed.', 'error');
                     return;
                 }
+                try {
+                    if (data.user) {
+                        sessionStorage.setItem('dcodex_session_user_v1', JSON.stringify({ user: data.user, ts: Date.now() }));
+                    }
+                } catch {}
                 triggerLoginWarp();
                 showAlert(`Access granted — Welcome, ${data.user?.name || 'Coder'}!`, 'success');
                 setTimeout(goToNextPage, 320);
@@ -456,6 +461,11 @@
                 }
 
                 // Trigger 3D hyperdrive warp speed on successful login!
+                try {
+                    if (data.user) {
+                        sessionStorage.setItem('dcodex_session_user_v1', JSON.stringify({ user: data.user, ts: Date.now() }));
+                    }
+                } catch {}
                 triggerLoginWarp();
                 showAlert(`Access granted — Welcome, ${data.user?.name || 'Coder'}!`, 'success');
                 setTimeout(goToNextPage, 320);

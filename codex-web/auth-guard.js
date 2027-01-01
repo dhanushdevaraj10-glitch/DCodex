@@ -5,7 +5,38 @@
    - Injects a compact sleek User / Admin / Logout widget in sidebar & mobile nav
    ============================================================================ */
 
-let authCheckPromise = null;
+const SESSION_CACHE_KEY = 'dcodex_session_user_v1';
+const SESSION_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes fast-nav cache (server cookie remains source of truth)
+
+function readCachedUser() {
+    try {
+        const raw = sessionStorage.getItem(SESSION_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed?.user || !parsed?.ts) return null;
+        if (Date.now() - parsed.ts > SESSION_CACHE_TTL_MS) {
+            sessionStorage.removeItem(SESSION_CACHE_KEY);
+            return null;
+        }
+        return parsed.user;
+    } catch {
+        return null;
+    }
+}
+
+function writeCachedUser(user) {
+    try {
+        if (user) {
+            sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ user, ts: Date.now() }));
+        } else {
+            sessionStorage.removeItem(SESSION_CACHE_KEY);
+        }
+    } catch {}
+}
+
+export function clearCachedAuthUser() {
+    writeCachedUser(null);
+}
 
 function getCurrentPageName() {
     const raw = (window.location.pathname || '').split('/').pop() || 'index.html';
@@ -36,6 +67,7 @@ export async function fetchCurrentUser() {
 
 export async function logoutUser() {
     const page = getCurrentPageName();
+    clearCachedAuthUser();
     try {
         await fetch('/api/auth/logout', {
             method: 'POST',
@@ -127,6 +159,15 @@ function renderSidebarUserWidget(user) {
     });
 }
 
+let authCheckPromise = null;
+
+function redirectToLogin(page, status) {
+    clearCachedAuthUser();
+    const next = encodeURIComponent(page + (window.location.search || '') + (window.location.hash || ''));
+    const dbQuery = status === 503 ? '&db=offline' : status === 0 ? '&api=offline' : '';
+    window.location.replace(`login.html?next=${next}${dbQuery}`);
+}
+
 export function initAuthGuard() {
     if (authCheckPromise) return authCheckPromise;
 
@@ -134,17 +175,35 @@ export function initAuthGuard() {
         if (isAuthExemptPage()) return null;
 
         const page = getCurrentPageName();
-        const { user, status } = await fetchCurrentUser();
+        const cachedUser = readCachedUser();
 
+        // Fast path: reveal immediately for recently verified sessions, then re-verify in background
+        if (cachedUser) {
+            document.documentElement.classList.add('dcodex-authed');
+            renderSidebarUserWidget(cachedUser);
+
+            fetchCurrentUser().then(({ user, status }) => {
+                if (!user && (status === 401 || status === 403)) {
+                    redirectToLogin(page, status);
+                    return;
+                }
+                if (user) {
+                    writeCachedUser(user);
+                    renderSidebarUserWidget(user);
+                    trackPageView(page);
+                }
+            });
+            return cachedUser;
+        }
+
+        // Cold path: verify against server before showing protected page
+        const { user, status } = await fetchCurrentUser();
         if (!user) {
-            // Redirect guests cleanly back to login.html (preserve target page)
-            const next = encodeURIComponent(page + (window.location.search || '') + (window.location.hash || ''));
-            const dbQuery = status === 503 ? '&db=offline' : status === 0 ? '&api=offline' : '';
-            window.location.replace(`login.html?next=${next}${dbQuery}`);
+            redirectToLogin(page, status);
             return null;
         }
 
-        // Logged in: reveal page cleanly, render user widget & record page visit
+        writeCachedUser(user);
         document.documentElement.classList.add('dcodex-authed');
         renderSidebarUserWidget(user);
         trackPageView(page);
