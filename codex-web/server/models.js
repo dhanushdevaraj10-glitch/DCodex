@@ -105,5 +105,5 @@ const activitySchema = new mongoose.Schema(
 
 activitySchema.index({ createdAt: -1 });
 
-export const User = mongoose.model('User', userSchema);
-export const Activity = mongoose.model('Activity', activitySchema);
+export const User = mongoose.models.User || mongoose.model('User', userSchema);
+export const Activity = mongoose.models.Activity || mongoose.model('Activity', activitySchema);
