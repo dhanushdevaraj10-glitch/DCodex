@@ -41,6 +41,18 @@ html {
     overflow-x: clip !important;
 }
 
+/* Keep protected pages hidden until auth-guard confirms a valid login session (zero flash) */
+html:not(.dcodex-authed) body.auth-protected {
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+
+html.dcodex-authed body.auth-protected {
+    visibility: visible !important;
+    opacity: 1 !important;
+    transition: opacity 0.2s ease;
+}
+
 body {
     background-color: #000000 !important;
     color: var(--text-dark) !important;
