@@ -145,37 +145,7 @@ export function initLogin3D() {
     waveMesh.rotation.x = 0.08;
     scene.add(waveMesh);
 
-    // ------------------------------------------------------------------------
-    // 2. SOFT AMBIENT BACKLIGHT GLOW BEHIND THE EXACT DCODEX LOGO
-    // ------------------------------------------------------------------------
-    const glowCanvas = document.createElement('canvas');
-    glowCanvas.width = 256;
-    glowCanvas.height = 256;
-    const gctx = glowCanvas.getContext('2d');
-    const gg = gctx.createRadialGradient(128, 128, 6, 128, 128, 124);
-    gg.addColorStop(0, 'rgba(220, 30, 255, 0.28)');
-    gg.addColorStop(0.45, 'rgba(109, 40, 217, 0.16)');
-    gg.addColorStop(0.75, 'rgba(0, 212, 255, 0.09)');
-    gg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    gctx.fillStyle = gg;
-    gctx.fillRect(0, 0, 256, 256);
-
-    const glowSprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-            map: new THREE.CanvasTexture(glowCanvas),
-            transparent: true,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            opacity: 0.82,
-        })
-    );
-    const positionGlow = () => {
-        const mob = window.innerWidth <= 900;
-        glowSprite.position.set(mob ? 0 : -2.65, mob ? 2.2 : 0.25, -2.5);
-        glowSprite.scale.set(mob ? 5.6 : 7.8, mob ? 4.6 : 6.4, 1);
-    };
-    positionGlow();
-    scene.add(glowSprite);
+    // (Ambient backlight glow removed for a clean, sharp black background)
 
     // ------------------------------------------------------------------------
     // 3. SPARSE OUTER 3D ARCHITECTURAL CRYSTALS (clean edges, zero clutter)
@@ -309,7 +279,6 @@ export function initLogin3D() {
         camera.aspect = s.w / s.h;
         camera.updateProjectionMatrix();
         renderer.setSize(s.w, s.h);
-        positionGlow();
     };
     window.addEventListener('resize', onResize, { passive: true });
 

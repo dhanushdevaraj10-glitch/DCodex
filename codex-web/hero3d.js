@@ -219,25 +219,6 @@ export function initHero3D() {
         frontMesh.renderOrder = 3;
         logoGroup.add(frontMesh);
 
-        // Deep subtle backlight glow pushed further back so it frames without washing out letters
-        const haloTex = createGlowSpriteTexture(
-            'rgba(190, 20, 255, 0.28)',
-            'rgba(88, 28, 200, 0.16)',
-            'rgba(0, 180, 255, 0.08)'
-        );
-        const haloSprite = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-                map: haloTex,
-                transparent: true,
-                blending: THREE.AdditiveBlending,
-                depthWrite: false,
-                opacity: 0.65,
-            })
-        );
-        haloSprite.scale.set(logoWidth * 1.48, logoHeight * 1.35, 1);
-        haloSprite.position.z = -1.1;
-        logoGroup.add(haloSprite);
-
         heroSection.classList.add('webgl-ready');
     });
 
