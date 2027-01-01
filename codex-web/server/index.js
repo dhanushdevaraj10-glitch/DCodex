@@ -664,7 +664,7 @@ if (fs.existsSync(DIST_DIR)) {
     app.use(express.static(DIST_DIR));
 
     app.get('/', (req, res) => {
-        res.redirect(302, '/login.html');
+        res.sendFile(path.join(DIST_DIR, 'index.html'));
     });
 
     // Cleanly fallback unknown non-API routes to index.html
