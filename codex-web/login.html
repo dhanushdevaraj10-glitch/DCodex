@@ -263,14 +263,14 @@
             })
             .catch(() => {});
 
-        async function handleGoogleCredential(response) {
+        async function handleGoogleAuthPayload(payload) {
             clearAlert();
             try {
                 const res = await fetch('/api/auth/google', {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ credential: response.credential }),
+                    body: JSON.stringify(payload),
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
@@ -287,6 +287,13 @@
             }
         }
 
+        function handleGoogleCredential(response) {
+            return handleGoogleAuthPayload({ credential: response.credential });
+        }
+
+        let googleTokenClient = null;
+        let googleBtnBusy = false;
+
         document.querySelectorAll('[data-oauth]').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const provider = btn.dataset.oauth;
@@ -294,7 +301,7 @@
 
                 if (provider === 'github') {
                     if (!providers.github) {
-                        showAlert('GitHub Sign-In is ready! Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to codex-web/.env and restart the server.', 'warn');
+                        showAlert('GitHub Sign-In is ready! Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to environment variables.', 'warn');
                         return;
                     }
                     window.location.href = `/api/auth/github?next=${encodeURIComponent(safeNext)}`;
@@ -303,19 +310,58 @@
 
                 if (provider === 'google') {
                     if (!providers.google || !providers.googleClientId) {
-                        showAlert('Google Sign-In is ready! Add GOOGLE_CLIENT_ID to codex-web/.env and restart the server.', 'warn');
+                        showAlert('Google Sign-In is ready! Add GOOGLE_CLIENT_ID to environment variables.', 'warn');
                         return;
                     }
-                    const ok = await loadGoogleScript();
-                    if (!ok || !window.google?.accounts?.id) {
-                        showAlert('Could not load Google Sign-In script. Check your internet connection.', 'error');
-                        return;
+                    if (googleBtnBusy) return;
+                    googleBtnBusy = true;
+                    btn.disabled = true;
+                    const origHtml = btn.innerHTML;
+                    btn.textContent = 'Opening Google…';
+
+                    try {
+                        const ok = await loadGoogleScript();
+                        if (!ok || !window.google?.accounts?.oauth2) {
+                            showAlert('Could not load Google Sign-In script. Check your internet connection or ad blocker.', 'error');
+                            return;
+                        }
+
+                        if (!googleTokenClient) {
+                            googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+                                client_id: providers.googleClientId,
+                                scope: 'openid email profile',
+                                callback: async (tokenResponse) => {
+                                    if (tokenResponse?.error) {
+                                        showAlert(`Google Sign-In error: ${tokenResponse.error_description || tokenResponse.error}`, 'error');
+                                        return;
+                                    }
+                                    if (!tokenResponse?.access_token) {
+                                        showAlert('Google did not return a sign-in token. Please try again.', 'error');
+                                        return;
+                                    }
+                                    await handleGoogleAuthPayload({ accessToken: tokenResponse.access_token });
+                                },
+                                error_callback: (err) => {
+                                    const type = err?.type || '';
+                                    if (type === 'popup_closed') {
+                                        showAlert('Google Sign-In popup was closed before completing.', 'warn');
+                                    } else if (type === 'popup_failed_to_open') {
+                                        showAlert('Browser blocked the Google popup. Please allow popups for this site and click Google again.', 'error');
+                                    } else {
+                                        showAlert('Google Sign-In could not open. Make sure this site URL is added to Authorized JavaScript origins in Google Cloud Console.', 'error');
+                                    }
+                                },
+                            });
+                        }
+
+                        googleTokenClient.requestAccessToken({ prompt: 'select_account' });
+                    } catch (err) {
+                        showAlert(`Google Sign-In failed: ${err?.message || 'Please check popup blocker and Google OAuth origin settings.'}`, 'error');
+                    } finally {
+                        googleBtnBusy = false;
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
                     }
-                    window.google.accounts.id.initialize({
-                        client_id: providers.googleClientId,
-                        callback: handleGoogleCredential,
-                    });
-                    window.google.accounts.id.prompt();
                 }
             });
         });

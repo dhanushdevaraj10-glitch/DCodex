@@ -288,21 +288,44 @@ export default async (req, context) => {
 
         const body = await readJsonBody(req);
         const credential = String(body.credential || '').trim();
-        if (!credential) {
-            return jsonRes({ error: 'Missing Google credential token.' }, 400);
+        const accessToken = String(body.accessToken || '').trim();
+        if (!credential && !accessToken) {
+            return jsonRes({ error: 'Missing Google sign-in token.' }, 400);
         }
 
         try {
-            const verifyRes = await fetch(
-                `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
-            );
-            if (!verifyRes.ok) {
-                return jsonRes({ error: 'Google token verification failed. Please try again.' }, 401);
+            let profile;
+            if (credential) {
+                const verifyRes = await fetch(
+                    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+                );
+                if (!verifyRes.ok) {
+                    return jsonRes({ error: 'Google token verification failed. Please try again.' }, 401);
+                }
+                profile = await verifyRes.json();
+                if (profile.aud !== googleClientId) {
+                    return jsonRes({ error: 'Google client ID mismatch.' }, 401);
+                }
+            } else {
+                const tokenInfoRes = await fetch(
+                    `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+                );
+                if (!tokenInfoRes.ok) {
+                    return jsonRes({ error: 'Google access token verification failed. Please try again.' }, 401);
+                }
+                const tokenInfo = await tokenInfoRes.json();
+                if (tokenInfo.aud !== googleClientId && tokenInfo.azp !== googleClientId) {
+                    return jsonRes({ error: 'Google client ID mismatch.' }, 401);
+                }
+                const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                });
+                if (!userInfoRes.ok) {
+                    return jsonRes({ error: 'Could not load your Google profile. Please try again.' }, 401);
+                }
+                profile = await userInfoRes.json();
             }
-            const profile = await verifyRes.json();
-            if (profile.aud !== googleClientId) {
-                return jsonRes({ error: 'Google client ID mismatch.' }, 401);
-            }
+
             if (String(profile.email_verified) !== 'true' || !profile.email) {
                 return jsonRes({ error: 'Your Google account email must be verified.' }, 401);
             }
