@@ -173,13 +173,15 @@
                             </li>
                         </ul>
                     </div>
-                    <form class="contact-form" action="https://formsubmit.co/dhanushdevaraj10@gmail.com" method="POST">
-                        <input type="hidden" name="_captcha" value="false">
-                        <input type="hidden" name="_subject" value="New Submission from DCodex Website!">
+                    <form class="contact-form" id="contact-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+                        <input type="hidden" name="form-name" value="contact">
+                        <input type="hidden" name="subject" value="New DCodex Contact Message">
+                        <p hidden><label>Don't fill this out: <input name="bot-field"></label></p>
                         <input type="text" name="name" placeholder="Your Name" required>
                         <input type="email" name="email" placeholder="Your Email" required>
                         <textarea name="message" placeholder="Your Message" rows="5" required></textarea>
-                        <button type="submit" class="btn btn-primary">Send Message</button>
+                        <button type="submit" class="btn btn-primary" id="contact-submit-btn">Send Message</button>
+                        <p id="contact-form-status" role="status" aria-live="polite" style="display:none;margin-top:12px;font-size:0.92rem;font-weight:600;text-align:center;"></p>
                     </form>
                 </div>
             </section>
@@ -201,5 +203,54 @@
 
     <!-- Main Logic -->
     <script type="module" src="main.js"></script>
+    <script>
+        (function () {
+            var form = document.getElementById('contact-form');
+            var btn = document.getElementById('contact-submit-btn');
+            var status = document.getElementById('contact-form-status');
+            if (!form) return;
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var origText = btn ? btn.textContent : 'Send Message';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Sending...';
+                }
+                if (status) {
+                    status.style.display = 'none';
+                    status.textContent = '';
+                }
+
+                try {
+                    var body = new URLSearchParams(new FormData(form)).toString();
+                    var res = await fetch('/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: body,
+                    });
+                    if (!res.ok) throw new Error('Submission failed');
+
+                    form.reset();
+                    if (status) {
+                        status.textContent = 'Message sent! Thank you — I will reply soon.';
+                        status.style.color = '#34d399';
+                        status.style.display = 'block';
+                    }
+                } catch (err) {
+                    if (status) {
+                        status.textContent = 'Could not send message right now. Please email dhanushdevaraj10@gmail.com directly.';
+                        status.style.color = '#ff8a80';
+                        status.style.display = 'block';
+                    }
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = origText;
+                    }
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
