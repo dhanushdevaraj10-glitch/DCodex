@@ -6,7 +6,7 @@
     <title>DCodex - Contact</title>
     
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Poppins:wght@300;400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
@@ -63,6 +63,7 @@
             .contact-container { grid-template-columns: 1fr !important; gap: 28px !important; }
         }
     </style>
+    <link rel="stylesheet" href="cinematic.css">
 </head>
 <body>
     <!-- Full-page background video for contact page -->
@@ -74,7 +75,7 @@
                                 <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <div class="logo">DCodex</div>
+                <div class="logo"><a href="index.html" class="sidebar-logo-link" aria-label="DCodex Home"><img src="/img/dcodex-logo.png" alt="DCodex" class="sidebar-logo-img"></a></div>
                 <div class="mobile-actions">
                     <div class="divine-blessing mobile-blessing">
                         Sri Hethai Amman <span style="color: #ff66b2; font-size: 1.1rem;">☔</span>
@@ -87,6 +88,7 @@
                 </div>
             </div>
             <ul class="nav-links" id="nav-links">
+                <li class="menu-brand-header"><span class="menu-brand-title"><img src="/img/dcodex-logo.png" alt="DCodex" class="menu-brand-logo-img"></span></li>
                 <li><a href="index.html">Home</a></li>
                 <li><a href="projects.html">Projects</a></li>
                 <li><a href="material.html">Material</a></li>
@@ -141,7 +143,7 @@
                             </li>
                             <li>
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                                <strong>Email:</strong> <a href="mailto:dhanushdevaraj10@gmail.com" style="color: #FF6600; text-decoration: none;">dhanushdevaraj10@gmail.com</a>
+                                <strong>Email:</strong> <a href="mailto:dhanushdevaraj10@gmail.com" style="text-decoration: none;">dhanushdevaraj10@gmail.com</a>
                             </li>
                             <li>
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
@@ -159,7 +161,7 @@
                         <input type="text" name="name" placeholder="Your Name" required>
                         <input type="email" name="email" placeholder="Your Email" required>
                         <textarea name="message" placeholder="Your Message" rows="5" required></textarea>
-                        <button type="submit" class="btn btn-primary" style="background-color: #FF6600; color: #000; font-weight: bold;">Send Message</button>
+                        <button type="submit" class="btn btn-primary">Send Message</button>
                     </form>
                 </div>
             </section>

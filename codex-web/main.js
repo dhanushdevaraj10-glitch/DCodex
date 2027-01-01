@@ -1,4 +1,9 @@
 import { projectsData, leaderboardData } from './mock_data.js';
+import { initCinematicExperience } from './cinematic.js';
+import { initAuthGuard } from './auth-guard.js';
+
+// Require authentication & record page visits in MongoDB
+initAuthGuard();
 
 let editor;
 let pyodideInstance = null;
@@ -10,6 +15,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Check which page we are on based on existing containers
     const hasEditor = document.getElementById('monaco-container') !== null;
     const hasProjects = document.getElementById('projects-container') !== null;
+
+    if (hasProjects) {
+        // 2. Render Projects first so ScrollTrigger & 3D tilt attach cleanly
+        renderProjects();
+    }
+
+    // Initialize futuristic 3D, particles, GSAP ScrollTrigger & Lenis
+    initCinematicExperience();
 
     if (hasEditor) {
         // 1. Initialize Monaco Editor
@@ -25,11 +38,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 5. Setup Listeners
         setupListeners();
-    }
-
-    if (hasProjects) {
-        // 2. Render Projects
-        renderProjects();
     }
 });
 
@@ -47,13 +55,47 @@ function initEditor() {
         if (titleEl) titleEl.innerText = initialTitle;
     }
 
+    // Custom DCodex futuristic obsidian/purple/electric-blue Monaco theme
+    window.monaco.editor.defineTheme('dcodex-cyber', {
+        base: 'vs-dark',
+        inherit: true,
+        rules: [
+            { token: 'keyword', foreground: 'f026ff', fontStyle: 'bold' },
+            { token: 'string', foreground: '5ef2ff' },
+            { token: 'number', foreground: 'c084fc' },
+            { token: 'comment', foreground: '6f6b99', fontStyle: 'italic' },
+            { token: 'identifier', foreground: 'f4f7ff' },
+            { token: 'type', foreground: '38bdf8' },
+            { token: 'delimiter', foreground: 'b44cff' },
+        ],
+        colors: {
+            'editor.background': '#060312',
+            'editor.foreground': '#f4f7ff',
+            'editorLineNumber.foreground': '#5a4f8a',
+            'editorLineNumber.activeForeground': '#00d4ff',
+            'editor.lineHighlightBackground': '#140b2e',
+            'editorCursor.foreground': '#f026ff',
+            'editor.selectionBackground': '#6d28d966',
+            'editorWidget.background': '#0c0720',
+            'editorWidget.border': '#b44cff66',
+        },
+    });
+
     editor = window.monaco.editor.create(document.getElementById('monaco-container'), {
         value: initialCode,
         language: 'python',
-        theme: 'vs-light',
+        theme: 'dcodex-cyber',
         automaticLayout: true,
-        fontSize: 16,
-        minimap: { enabled: false }
+        fontSize: window.innerWidth <= 768 ? 14 : 16,
+        fontFamily: "'Fira Code', 'JetBrains Mono', 'Courier New', monospace",
+        fontLigatures: true,
+        lineHeight: 24,
+        padding: { top: 14, bottom: 14 },
+        smoothScrolling: true,
+        cursorBlinking: 'smooth',
+        cursorSmoothCaretAnimation: 'on',
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
     });
 }
 
@@ -178,39 +220,52 @@ function scrollToBottom() {
     box.scrollTop = box.scrollHeight;
 }
 
-// Mobile Menu Toggle
-function initMobileMenu() {
+// Mobile Menu Toggle (single guarded source of truth — prevents double/triple toggle!)
+let mobileMenuInitialized = false;
+
+function setMobileMenuOpen(isOpen) {
     const toggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
     if (!toggle || !navLinks) return;
+    toggle.classList.toggle('open', isOpen);
+    navLinks.classList.toggle('open', isOpen);
+    document.body.classList.toggle('menu-open', isOpen);
+}
 
-    // Toggle open state on button click
-    toggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggle.classList.toggle('open');
-        const isOpen = navLinks.classList.toggle('open');
-        if (isOpen) {
-            document.body.classList.add('menu-open');
-        } else {
-            document.body.classList.remove('menu-open');
-        }
-    });
+function initMobileMenu() {
+    if (mobileMenuInitialized) return;
+    const toggle = document.getElementById('menu-toggle');
+    const navLinks = document.getElementById('nav-links');
+    if (!toggle || !navLinks) return;
+    mobileMenuInitialized = true;
+
+    // Only bind JS click listener if the button does NOT already have inline onclick
+    if (!toggle.hasAttribute('onclick')) {
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMobileMenuOpen(!navLinks.classList.contains('open'));
+        });
+    }
 
     // Close menu when clicking outside
     document.addEventListener('click', (e) => {
+        if (!navLinks.classList.contains('open')) return;
         if (!navLinks.contains(e.target) && !toggle.contains(e.target)) {
-            toggle.classList.remove('open');
-            navLinks.classList.remove('open');
-            document.body.classList.remove('menu-open');
+            setMobileMenuOpen(false);
         }
     });
 
-    // Close menu when clicking any link
+    // Close menu on Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+            setMobileMenuOpen(false);
+        }
+    });
+
+    // Close menu when clicking any navigation link
     navLinks.querySelectorAll('a').forEach(link => {
         link.addEventListener('click', () => {
-            toggle.classList.remove('open');
-            navLinks.classList.remove('open');
-            document.body.classList.remove('menu-open');
+            setMobileMenuOpen(false);
         });
     });
 }
@@ -219,22 +274,16 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
 window.toggleMenu = function(e) {
     if (e) e.stopPropagation();
-    const toggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
-    if (toggle && navLinks) {
-        toggle.classList.toggle('open');
-        const isOpen = navLinks.classList.toggle('open');
-        if (isOpen) {
-            document.body.classList.add('menu-open');
-        } else {
-            document.body.classList.remove('menu-open');
-        }
-    }
+    if (!navLinks) return;
+    setMobileMenuOpen(!navLinks.classList.contains('open'));
 };
 
 function initBlessingTypewriter() {
+    if (window.__dcodexTypewriterRunning) return;
     const el = document.getElementById('home-typewriter-text');
     if (!el) return;
+    window.__dcodexTypewriterRunning = true;
     const fullText = "Sri Hethai Amman ☔";
     let charIndex = 0;
     let isDeleting = false;

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DCodex - Python Learning Material</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Poppins:wght@300;400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <!-- Highlight.js for code syntax highlighting -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
@@ -389,6 +389,7 @@
         }
 
     </style>
+    <link rel="stylesheet" href="cinematic.css">
 </head>
 <body style="background:#0d0d0d;">
     <div class="app-layout">
@@ -396,7 +397,7 @@
                                 <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <div class="logo">DCodex</div>
+                <div class="logo"><a href="index.html" class="sidebar-logo-link" aria-label="DCodex Home"><img src="/img/dcodex-logo.png" alt="DCodex" class="sidebar-logo-img"></a></div>
                 <div class="mobile-actions">
                     <div class="divine-blessing mobile-blessing">
                         Sri Hethai Amman <span style="color: #ff66b2; font-size: 1.1rem;">☔</span>
@@ -409,7 +410,7 @@
                 </div>
             </div>
             <ul class="nav-links" id="nav-links">
-                <li class="menu-brand-header"><span class="menu-brand-title">DCodex</span></li>
+                <li class="menu-brand-header"><span class="menu-brand-title"><img src="/img/dcodex-logo.png" alt="DCodex" class="menu-brand-logo-img"></span></li>
                 <li><a href="index.html">Home</a></li>
                 <li><a href="projects.html">Projects</a></li>
                 <li><a href="material.html" class="active">Material</a></li>
@@ -2480,7 +2481,9 @@ except LowBalanceError as e:
             }
 
             // 6. Scroll smoothly to top
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (window.dcodexScrollToTop) window.dcodexScrollToTop();
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (window.refreshCinematicScroll) setTimeout(window.refreshCinematicScroll, 120);
         }
 
         function showDirectory() {
@@ -2510,7 +2513,9 @@ except LowBalanceError as e:
             }
 
             // 6. Scroll to top
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (window.dcodexScrollToTop) window.dcodexScrollToTop();
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (window.refreshCinematicScroll) setTimeout(window.refreshCinematicScroll, 120);
         }
 
         function stepModule(direction) {

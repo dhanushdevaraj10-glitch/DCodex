@@ -6,10 +6,11 @@
     <title>DCodex - Learn Python by Doing</title>
     
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Poppins:wght@300;400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="cinematic.css">
     
     
 </head>
@@ -19,7 +20,7 @@
                                 <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <div class="logo">DCodex</div>
+                <div class="logo"><a href="index.html" class="sidebar-logo-link" aria-label="DCodex Home"><img src="/img/dcodex-logo.png" alt="DCodex" class="sidebar-logo-img"></a></div>
                 <div class="mobile-actions">
                     <button class="menu-toggle" id="menu-toggle" onclick="toggleMenu(event)" aria-label="Toggle navigation">
                         <span class="bar"></span>
@@ -29,7 +30,7 @@
                 </div>
             </div>
             <ul class="nav-links" id="nav-links">
-                <li class="menu-brand-header"><span class="menu-brand-title">DCodex</span></li>
+                <li class="menu-brand-header"><span class="menu-brand-title"><img src="/img/dcodex-logo.png" alt="DCodex" class="menu-brand-logo-img"></span></li>
                 <li><a href="index.html" class="active">Home</a></li>
                 <li><a href="projects.html">Projects</a></li>
                 <li><a href="material.html">Material</a></li>
@@ -56,8 +57,10 @@
                 }
             }
             function initBlessingTypewriter() {
+                if (window.__dcodexTypewriterRunning) return;
                 var el = document.getElementById('home-typewriter-text');
                 if (!el) return;
+                window.__dcodexTypewriterRunning = true;
                 var fullText = "Sri Hethai Amman ☔";
                 var charIndex = 0;
                 var isDeleting = false;
@@ -103,7 +106,12 @@
         <!-- Main Content Area -->
         <main class="main-content">
             <!-- Hero Section -->
-            <section id="home" class="hero" style="background-image: url('/img/WhatsApp%20Image%202026-08-19%20at%207.41.04%20PM.jpeg');">
+            <section id="home" class="hero">
+                <!-- Full-Bleed WebGL Three.js 3D Hero Stage (Wave extends all the way down behind the card!) -->
+                <div class="dcodex-logo-stage" id="dcodex-3d-stage" aria-hidden="true">
+                    <img src="/img/dcodex-logo.png" alt="DCodex" class="dcodex-hero-logo-fallback">
+                </div>
+                <div class="hero-logo-spacer" aria-hidden="true"></div>
                 <div class="hero-content">
                     <h3 class="hero-title">DCodex - Learn Python by Doing</h3>
                     <p class="tagline">Code. Run. Learn. Repeat.</p>
