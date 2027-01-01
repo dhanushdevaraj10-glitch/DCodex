@@ -41,16 +41,93 @@ html {
     overflow-x: clip !important;
 }
 
-/* Keep protected pages hidden until auth-guard confirms a valid login session (zero flash) */
-html:not(.dcodex-authed) body.auth-protected {
+/* Keep protected page content hidden until auth-guard confirms a valid login session (loader stays visible!) */
+html:not(.dcodex-authed) body.auth-protected > :not(#dcodex-page-loader) {
     visibility: hidden !important;
     opacity: 0 !important;
 }
 
-html.dcodex-authed body.auth-protected {
+html.dcodex-authed body.auth-protected > :not(#dcodex-page-loader) {
     visibility: visible !important;
     opacity: 1 !important;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.22s ease;
+}
+
+/* ============================================================================
+   0. SLEEK ZERO-GLOW FULL-PAGE LOADER
+   ============================================================================ */
+.dcodex-page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #05030d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.dcodex-page-loader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.dpl-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 24px;
+}
+
+.dpl-logo {
+    width: min(190px, 52vw);
+    height: auto;
+    display: block;
+    object-fit: contain;
+    animation: dplPulse 1.6s ease-in-out infinite;
+}
+
+.dpl-track {
+    width: min(210px, 58vw);
+    height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.dpl-bar {
+    position: absolute;
+    top: 0;
+    left: -45%;
+    width: 45%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f026ff 0%, #8b5cf6 50%, #00d4ff 100%);
+    animation: dplSlide 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dpl-text {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    color: #94a3b8;
+    text-transform: uppercase;
+}
+
+@keyframes dplSlide {
+    0% { left: -45%; }
+    100% { left: 100%; }
+}
+
+@keyframes dplPulse {
+    0%, 100% { opacity: 0.92; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.03); }
 }
 
 body {

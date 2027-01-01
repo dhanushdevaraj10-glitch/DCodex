@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="cinematic.css">
 </head>
 <body class="auth-page-body auth-3d-body">
+    <div id="dcodex-page-loader" class="dcodex-page-loader" role="status" aria-live="polite" aria-label="Loading DCodex"><div class="dpl-inner"><img src="/img/dcodex-logo.png" alt="DCodex" class="dpl-logo"><div class="dpl-track" aria-hidden="true"><div class="dpl-bar"></div></div><span class="dpl-text">LOADING</span></div></div>
     <!-- Full-screen Three.js 3D Gyroscopic Portal & Warp Starfield -->
     <div id="login-3d-bg" aria-hidden="true"></div>
 
@@ -182,7 +183,9 @@
 
     <script type="module">
         import { initLogin3D, triggerLoginWarp } from './login3d.js';
+        import { initPageLoader, showPageLoader } from './loader.js';
 
+        initPageLoader({ waitForAuth: false });
         initLogin3D();
 
         const params = new URLSearchParams(window.location.search);

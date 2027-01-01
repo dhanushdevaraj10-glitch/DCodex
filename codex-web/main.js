@@ -1,6 +1,10 @@
 import { projectsData, leaderboardData } from './mock_data.js';
 import { initCinematicExperience } from './cinematic.js';
 import { initAuthGuard } from './auth-guard.js';
+import { initPageLoader } from './loader.js';
+
+// Show sleek loader immediately while checking login & loading page
+initPageLoader({ waitForAuth: true });
 
 // Require authentication & record page visits in MongoDB
 initAuthGuard();
