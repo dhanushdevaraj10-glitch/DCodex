@@ -130,11 +130,11 @@
                         </div>
                     </div>
 
-                    <!-- Recent Activity Log -->
+                    <!-- Recent Login Activity Log -->
                     <div class="admin-panel">
                         <div class="admin-panel-head">
-                            <h2>Recent Login & Visit Activity</h2>
-                            <span class="directory-badge" id="activity-count">0 Events</span>
+                            <h2>Recent Login Activity</h2>
+                            <span class="directory-badge" id="activity-count">0 Logins</span>
                         </div>
                         <div class="admin-table-wrap">
                             <table class="admin-table">
@@ -143,12 +143,12 @@
                                         <th>Event</th>
                                         <th>User</th>
                                         <th>Email</th>
-                                        <th>Page</th>
+                                        <th>Method</th>
                                         <th>Time</th>
                                     </tr>
                                 </thead>
                                 <tbody id="admin-activity-body">
-                                    <tr><td colspan="5" class="admin-empty">Loading activity...</td></tr>
+                                    <tr><td colspan="5" class="admin-empty">Loading login activity...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -272,22 +272,30 @@
                           .join('')
                     : '<tr><td colspan="8" class="admin-empty">No matching users found.</td></tr>';
 
-                const acts = data.activities || [];
-                document.getElementById('activity-count').textContent = `${acts.length} Events`;
+                const acts = (data.activities || []).filter(
+                    (a) => a.type === 'login' || a.type === 'signup'
+                );
+                document.getElementById('activity-count').textContent = `${acts.length} Login${acts.length === 1 ? '' : 's'}`;
+                function fmtMethod(page) {
+                    const p = String(page || '').toLowerCase();
+                    if (p.includes('google')) return 'Google';
+                    if (p.includes('github')) return 'GitHub';
+                    return 'Email';
+                }
                 activityBody.innerHTML = acts.length
                     ? acts
                           .map(
                               (a) => `
                         <tr>
-                            <td><span class="event-badge event-${esc(a.type)}">${esc(a.type.replace('_', ' '))}</span></td>
+                            <td><span class="event-badge event-${esc(a.type)}">${esc(a.type === 'signup' ? 'Sign Up' : 'Login')}</span></td>
                             <td>${esc(a.userName)}</td>
                             <td>${esc(a.userEmail)}</td>
-                            <td><code>${esc(a.page || '—')}</code></td>
+                            <td><code>${esc(fmtMethod(a.page))}</code></td>
                             <td>${esc(fmtDate(a.createdAt))}</td>
                         </tr>`
                           )
                           .join('')
-                    : '<tr><td colspan="5" class="admin-empty">No activity recorded yet.</td></tr>';
+                    : '<tr><td colspan="5" class="admin-empty">No logins recorded yet.</td></tr>';
             } catch {
                 showGate('Server Offline', 'Start the backend server with "npm run server" inside codex-web to view MongoDB visitor logs.');
             }

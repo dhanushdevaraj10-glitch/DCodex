@@ -547,15 +547,6 @@ app.post('/api/track', requireDb, requireAuth, async (req, res) => {
             $set: { lastSeenAt: now, lastPage: page },
         });
 
-        await Activity.create({
-            userId: req.user._id,
-            userName: req.user.name,
-            userEmail: req.user.email,
-            type: 'page_view',
-            page,
-            userAgent: String(req.headers['user-agent'] || '').slice(0, 260),
-        });
-
         return res.json({ ok: true });
     } catch (err) {
         console.error('[DCodex] Track error:', err.message);
@@ -578,14 +569,14 @@ app.get('/api/admin/overview', requireDb, requireAdmin, async (req, res) => {
         const startOfToday = new Date();
         startOfToday.setHours(0, 0, 0, 0);
 
-        const [users, activities, totalUsers, totalLoginsAgg, totalPageViews, activeToday] =
+        const [users, activities, totalUsers, totalLoginsAgg, totalViewsAgg, activeToday] =
             await Promise.all([
                 User.find(userFilter)
-                    .select('name email role loginCount visitCount lastLoginAt lastSeenAt lastPage createdAt')
+                    .select('name email role authProvider loginCount visitCount lastLoginAt lastSeenAt lastPage createdAt')
                     .sort({ lastSeenAt: -1, createdAt: -1 })
                     .limit(500)
                     .lean(),
-                Activity.find({})
+                Activity.find({ type: { $in: ['login', 'signup'] } })
                     .sort({ createdAt: -1 })
                     .limit(200)
                     .lean(),
@@ -593,11 +584,14 @@ app.get('/api/admin/overview', requireDb, requireAdmin, async (req, res) => {
                 User.aggregate([
                     { $group: { _id: null, total: { $sum: '$loginCount' } } },
                 ]),
-                Activity.countDocuments({ type: 'page_view' }),
+                User.aggregate([
+                    { $group: { _id: null, total: { $sum: '$visitCount' } } },
+                ]),
                 User.countDocuments({ lastSeenAt: { $gte: startOfToday } }),
             ]);
 
         const totalLogins = totalLoginsAgg[0]?.total || 0;
+        const totalPageViews = totalViewsAgg[0]?.total || 0;
 
         return res.json({
             stats: {
